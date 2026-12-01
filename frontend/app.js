@@ -177,6 +177,26 @@ async function savePage(page) {
   }
 }
  
+async function deletePage(page) {
+  if (!confirm(`Delete "${page.title || "Untitled"}"? This cannot be undone.`)) return;
+  try {
+    const res = await api(PATHS.pages + page.id, { method: "DELETE" });
+    if (!res.ok) {
+      const detail = await errorDetail(res);
+      alert(`Could not delete the page (status ${res.status}). ${detail}`);
+      return;
+    }
+    clearTimeout(saveTimers.get(page.id));
+    saveTimers.delete(page.id);
+    pages = pages.filter((p) => p.id !== page.id);
+    selectedId = pages[0]?.id ?? null;
+    render();
+  } catch (err) {
+    console.error(err);
+    alert("The request failed. Check the uvicorn terminal and the browser console (F12).");
+  }
+}
+ 
 function renderPage() {
   const view = $("page-view");
   const page = pages.find((p) => p.id === selectedId);
@@ -221,7 +241,17 @@ function renderPage() {
     scheduleSave(page);
   });
  
-  view.replaceChildren(title, meta, body);
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "link delete";
+  remove.textContent = "Delete page";
+  remove.addEventListener("click", () => deletePage(page));
+ 
+  const row = document.createElement("div");
+  row.className = "row";
+  row.append(meta, remove);
+ 
+  view.replaceChildren(title, row, body);
   autosize(body);
 }
  

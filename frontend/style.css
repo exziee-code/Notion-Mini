@@ -72,3 +72,8 @@ input:focus { border-color: var(--accent); }
 .page-body { min-height: 50vh; resize: none; font-size: 16px; line-height: 1.6; }
 .page-title::placeholder, .page-body::placeholder { color: var(--muted); opacity: 0.7; }
  
+/* Status line and delete button */
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 8px 0 32px; }
+.row .meta { margin: 0; }
+.delete:hover { color: #e03e3e; }
+ 

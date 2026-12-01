@@ -50,3 +50,18 @@ async def update_page(
     await db.commit()
     await db.refresh(page)
     return page
+
+@router.delete("/{page_id}", status_code=204)
+async def delete_page(
+    page_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(verify_token),
+):
+    page = await db.scalar(
+        select(Page).where(Page.id == page_id, Page.owner_id == user.id)
+    )
+    if page is None:
+        raise HTTPException(status_code=404, detail="Page not found")
+
+    await db.delete(page)
+    await db.commit()

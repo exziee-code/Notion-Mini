@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notion Mini</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="auth" hidden>
+    <form id="auth-form">
+      <h1 id="auth-title">Log in</h1>
+      <input id="username" type="text" placeholder="Username" autocomplete="username" hidden>
+      <input id="email" type="email" placeholder="Email" autocomplete="email" required>
+      <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+      <p id="auth-error" role="alert"></p>
+      <button type="submit" id="auth-submit">Log in</button>
+      <button type="button" id="auth-switch" class="link">Create an account</button>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <aside id="sidebar">
+      <div class="user">
+        <span id="user-name"></span>
+        <button type="button" id="logout" class="link">Log out</button>
+      </div>
+      <button type="button" id="new-page">+ New page</button>
+      <p class="group">Private</p>
+      <nav id="page-list"></nav>
+    </aside>
+    <main id="page-view"></main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

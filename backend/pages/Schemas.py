@@ -13,3 +13,7 @@ class PageOut(BaseModel):
     content: str
     created_at: datetime
     updated_at: datetime
+
+class PageUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=200)
+    content: str | None = None

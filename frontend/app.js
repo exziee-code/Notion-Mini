@@ -14,7 +14,8 @@ let registering = false;
 // One helper for every request: adds the token and handles an expired login.
 async function api(path, options = {}) {
   const token = localStorage.getItem("token");
-  const headers = { "Content-Type": "application/json", ...options.headers };
+  const headers = { ...options.headers };
+  if (!(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(API + path, { ...options, headers });
   if (res.status === 401 && token) logout();
@@ -197,6 +198,87 @@ async function deletePage(page) {
   }
 }
  
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+ 
+function editedText(page) {
+  return "Last edited " + new Date(page.updated_at).toLocaleString();
+}
+ 
+async function loadImages(page) {
+  if (page.images) return;
+  try {
+    const res = await api(`${PATHS.pages}${page.id}/images`);
+    if (res.ok) page.images = await res.json();
+  } catch (err) {
+    console.error(err);
+  }
+}
+ 
+function renderGallery(page) {
+  const gallery = $("gallery");
+  if (!gallery || page.id !== selectedId) return;
+  gallery.replaceChildren(
+    ...(page.images || []).map((image) => {
+      const shot = document.createElement("figure");
+      shot.className = "shot";
+ 
+      const pic = document.createElement("img");
+      pic.src = `${API}/uploads/${image.filename}`;
+      pic.alt = "Image on this page";
+ 
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Remove";
+      remove.addEventListener("click", () => removeImage(page, image));
+ 
+      shot.append(pic, remove);
+      return shot;
+    })
+  );
+}
+ 
+async function uploadImage(page, file) {
+  if (file.size > MAX_IMAGE_BYTES) {
+    alert("That image is larger than 5 MB. Choose a smaller one.");
+    return;
+  }
+  setStatus("Uploading image...");
+  try {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await api(`${PATHS.pages}${page.id}/images`, { method: "POST", body: form });
+    if (!res.ok) {
+      const detail = await errorDetail(res);
+      alert(`Could not upload the image (status ${res.status}). ${detail}`);
+      return;
+    }
+    const image = await res.json();
+    page.images = [...(page.images || []), image];
+    renderGallery(page);
+  } catch (err) {
+    console.error(err);
+    alert("The upload failed. Check the uvicorn terminal and the browser console (F12).");
+  } finally {
+    if (page.id === selectedId) setStatus(editedText(page));
+  }
+}
+ 
+async function removeImage(page, image) {
+  if (!confirm("Remove this image?")) return;
+  try {
+    const res = await api(`${PATHS.pages}${page.id}/images/${image.id}`, { method: "DELETE" });
+    if (!res.ok) {
+      alert(`Could not remove the image (status ${res.status}).`);
+      return;
+    }
+    page.images = (page.images || []).filter((i) => i.id !== image.id);
+    renderGallery(page);
+  } catch (err) {
+    console.error(err);
+    alert("The request failed. Check the uvicorn terminal and the browser console (F12).");
+  }
+}
+ 
 function renderPage() {
   const view = $("page-view");
   const page = pages.find((p) => p.id === selectedId);
@@ -247,12 +329,37 @@ function renderPage() {
   remove.textContent = "Delete page";
   remove.addEventListener("click", () => deletePage(page));
  
+  const fileInput = document.createElement("input");
+  fileInput.type = "file";
+  fileInput.accept = "image/png,image/jpeg,image/webp,image/gif";
+  fileInput.hidden = true;
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files[0];
+    fileInput.value = "";
+    if (file) uploadImage(page, file);
+  });
+ 
+  const add = document.createElement("button");
+  add.type = "button";
+  add.className = "link";
+  add.textContent = "Add image";
+  add.addEventListener("click", () => fileInput.click());
+ 
+  const actions = document.createElement("div");
+  actions.className = "actions";
+  actions.append(add, remove, fileInput);
+ 
   const row = document.createElement("div");
   row.className = "row";
-  row.append(meta, remove);
+  row.append(meta, actions);
  
-  view.replaceChildren(title, row, body);
+  const gallery = document.createElement("div");
+  gallery.id = "gallery";
+  gallery.className = "gallery";
+ 
+  view.replaceChildren(title, row, body, gallery);
   autosize(body);
+  loadImages(page).then(() => renderGallery(page));
 }
  
 $("new-page").addEventListener("click", async () => {

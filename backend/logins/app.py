@@ -7,8 +7,9 @@ from .schemas import UserSchema, Login, userout
 from .security import HashPassword, verify_password
 from contextlib import asynccontextmanager
 from .auth import get_token, verify_token
-from pages.router import router as page_router
+from pages.router import router as page_router, UPLOAD_DIR
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -18,6 +19,9 @@ async def lifespan(app: FastAPI):
     await engine.dispose()
 
 app = FastAPI(lifespan=lifespan)
+
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 app.add_middleware(
     CORSMiddleware,

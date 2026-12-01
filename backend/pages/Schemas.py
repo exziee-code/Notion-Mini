@@ -17,3 +17,10 @@ class PageOut(BaseModel):
 class PageUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=200)
     content: str | None = None
+
+class ImageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    filename: str
+    created_at: datetime
